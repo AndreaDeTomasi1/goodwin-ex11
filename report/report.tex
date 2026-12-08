@@ -1,0 +1,34 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx,amsmath}
+\title{Ex.\ 11 --- Oscillations in gene networks: the Goodwin model}
+\author{TODO nome cognome}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1em}
+
+\section*{Question}
+% TODO (3-4 righe): un anello di retroazione negativa a tre geni puo' oscillare? A quali condizioni?
+
+\section*{Model}
+% TODO: scrivi le equazioni rescalate e definisci x,y,z,\alpha,n e il tempo rescalato.
+% TODO: valori dei parametri usati e loro unita' (adimensionali: dillo e spiega perche').
+\[
+\dot x=\frac{\alpha}{1+z^n}-x,\qquad \dot y=x-y,\qquad \dot z=y-z .
+\]
+
+\section*{Result}
+% TODO: una figura che confronta simulazione e comportamento atteso (soglia di Hopf).
+\begin{center}
+\includegraphics[width=\textwidth]{../figure_goodwin.png}
+\end{center}
+% TODO: caption con cosa si vede nei tre pannelli.
+
+\section*{Interpretation}
+% TODO (1 paragrafo, in termini biologici): quando oscilla e perche'.
+
+\section*{Limitation}
+% TODO (1 limite + come testarlo): es. modello deterministico, nessun rumore (poche molecole), ritardi non modellati esplicitamente.
+
+\end{document}
