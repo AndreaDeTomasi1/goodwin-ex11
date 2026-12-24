@@ -10,33 +10,55 @@
 ]
 
 = Question
-Many cell processes are rhythmic. A simple way to make a rhythm is *delayed negative feedback*: a gene makes a protein that, after some steps, switches off the gene itself. *Under which conditions does this loop give sustained oscillations, and when do the oscillations die out?*
+In biological systems, gene expression is not regulated in a static manner, but rather through dynamic interaction networks. The fundamental mechanism underlying the generation of biological rhythms is the *negative feedback loop with time delay*: a gene makes a protein that, after some steps, switches off the gene itself. *Under which conditions does this loop give sustained oscillations, and when do the oscillations die out?*
 
 = Model
-The variables are the concentrations (nM) of mRNA $X$, intermediate protein $Y$ and repressor $Z$; $t$ is time (min):
-$ (dif X)/(dif t) = v / (1 + (Z slash K)^n) - delta X, quad
-  (dif Y)/(dif t) = delta X - delta Y, quad
-  (dif Z)/(dif t) = delta Y - delta Z. $
+The variables are the concentrations (nM) of mRNA $X$, intermediate protein $Y$ and repressor $Z$; $t$ is time (s):
+$ (dif X)/(dif t) = kappa_x / (1 + (Z slash K)^n) - gamma_x X, quad
+  (dif Y)/(dif t) = kappa_x X - gamma_y Y, quad
+  (dif Z)/(dif t) = kappa_y Y - gamma_z Z. $
 
 #align(center, table(
   columns: 3, align: (center, left, left), stroke: none, inset: 3.5pt,
   table.hline(),
   [*Symbol*], [*Meaning*], [*Value*],
   table.hline(stroke: 0.5pt),
-  [$v$], [maximum transcription rate], [1–10 nM/min (A: 2.81, B: 6.01)],
-  [$delta$], [degradation rate, also used for translation and conversion], [0.1 min#super[−1]],
-  [$K$], [repressor level giving half repression], [10 nM],
-  [$n$], [Hill coefficient (steepness of repression)], [8.5–16 (A and B: 11), no unit],
+  [$kappa_x$], [maximum transcription speed], [1–10 nM/s],
+  [$kappa_y$], [protein production rate], [1–10 s#super[−1]],
+  [$kappa_z$], [rate of active repressor formation], [1–10 s#super[−1]],
+  [$gamma_x$], [degradation rate of mRNA], [0.1 s#super[−1]],
+  [$gamma_y$], [degradation rate of protein Y], [0.1 s#super[−1]],
+  [$gamma_z$], [degradation rate of repressor Z], [0.1 s#super[−1]],
+  [$K$], [concentration of the repressor at which transcription is halved], [10 nM],
+  [$n$], [Hill coefficient (steepness of repression)], [8.5–16, no unit],
   table.hline(),
 ))
 
-The values are illustrative, not measured. Using equal rates is a simplification. With $x = X slash K$ (same for $y$, $z$), $tau = delta t$ and $alpha = v slash (delta K)$ we get the dimensionless form used in the code:
-$ dot(x) = alpha / (1 + z^n) - x, quad dot(y) = x - y, quad dot(z) = y - z. $
+The values are illustrative, not measured. Using equal rates $gamma_x = gamma_y = gamma_z = gamma$ is a simplification. With: 
+$ tilde(x) = (kappa_y kappa_z) / (gamma^2 K) x, quad 
+  tilde(y) = (kappa_z) / (gamma K) y, quad 
+  tilde(z) = z / K, quad
+  tilde(t) = gamma t, quad
+  alpha = (kappa_x kappa_y kappa_z) / (gamma^3 K) $
 
-*Analytical result.* The steady state is $x = y = z = s$, with $s(1 + s^n) = alpha$. Linearising around it, the eigenvalues satisfy $(lambda + 1)^3 = -H$, where $H = n s^n slash (1 + s^n)$. The steady state becomes unstable (Hopf bifurcation) when $H = 8$, that is on the curve
+we get the dimensionless form used in the code:
+$ (dif tilde(x))/(dif tilde(t)) = alpha / (1 + tilde(z)^n) - tilde(x), quad (dif tilde(y))/(dif tilde(t)) = tilde(x) - tilde(y), quad (dif tilde(z))/(dif tilde(t)) = tilde(y) - tilde(z). $
+
+*Analytical result.* The steady state is $tilde(x) = tilde(y) = tilde(z) = s$, with $s(1 + s^n) = alpha$. Linearising around it, the eigenvalues satisfy $(lambda + 1)^3 = -H$, where $H = n s^n slash (1 + s^n)$. The transition from stability to instability (Hopf bifurcation) occurs at $H = 8$, where a pair of complex-conjugate eigenvalues crosses the imaginary axis. In fact, for $H > 8$, the complex conjugate eigenvalues have a positive real part, so the perturbations oscillate with increasing amplitude rather than damping out. Under the appropriate conditions of non-degeneracy and transversality, this can lead to the formation of a stable limit cycle, characterized by sustained oscillations.
+
+$ H = n frac(s^n, 1 + s^n) > 8, quad s^n / (1 + s^n) < 1 quad => quad n > 8 $
+
+At the critical threshold $H = 8$, we have: $s = (8/(n-8))^(1/n)$
+
+Substituting into the definition of $alpha$, $alpha = s(1 + s^n)$, we obtain the critical value:
+
 $ alpha_"Hopf" (n) = q^(1 slash n) (1 + q), quad q = 8 / (n - 8), quad n > 8. $
 
-*Numerical method.* Explicit Euler and 4th-order Runge–Kutta (RK4), step $h = 0.05$, final $tau = 200$, start at $(1.15 s, 0.90 s, 1.10 s)$. An oscillation is called _sustained_ if its peak-to-peak amplitude in $tau in [150, 200]$ is larger than $0.002 max(1, s)$ and at least 98% of the amplitude in $[100, 150]$; otherwise it is _damped_.
+*Summary of behavior as parameters vary*
+- *$n <= 8$*: For any value of $alpha$, the oscillations are *damped* and the system converges to a steady state.
+- *$n > 8$*: $alpha < alpha_"c"(n)$: the oscillations are *damped*, $alpha > alpha_"c"(n)$: the oscillations are *sustained* (sustained limit cycle oscillations)
+
+*Numerical method.* Explicit Euler and 4th-order Runge–Kutta (RK4), step $h = 0.05$, final $tilde(t) = 200$, start at $(1.15 s, 0.90 s, 1.10 s)$. An oscillation is called _sustained_ if its peak-to-peak amplitude in $tilde(t) in [150, 200]$ is larger than $0.002 max(1, s)$ and at least 98% of the amplitude in $[100, 150]$; otherwise it is _damped_.
 
 = Result
 #figure(
