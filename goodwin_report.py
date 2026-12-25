@@ -7,31 +7,31 @@ from matplotlib.patches import Patch, FancyArrowPatch
 from mpl_toolkits.mplot3d import proj3d
 from scipy.optimize import brentq
 
-H, T, N = 0.05, 200.0, 161          # time step, final time, grid size
+h, T, N = 0.05, 200.0, 161          # time step, final time, grid size
 TOL_AMP, TOL_RATIO = 2e-3, 0.98     # classification thresholds
 
 def f(u, a, n):                     # dimensionless Goodwin model
     x, y, z = u
     return np.array([a / (1 + np.maximum(z, 0)**n) - x, x - y, y - z])
 def euler(u, a, n):
-    return u + H * f(u, a, n)
+    return u + h * f(u, a, n)
 def rk4(u, a, n):
     k1 = f(u, a, n)
-    k2 = f(u + H*k1/2, a, n)
-    k3 = f(u + H*k2/2, a, n)
-    k4 = f(u + H*k3, a, n)
-    return u + H * (k1 + 2*k2 + 2*k3 + k4) / 6
+    k2 = f(u + h*k1/2, a, n)
+    k3 = f(u + h*k2/2, a, n)
+    k4 = f(u + h*k3, a, n)
+    return u + h * (k1 + 2*k2 + 2*k3 + k4) / 6
 equil = np.vectorize(lambda a, n: brentq(lambda s: s*(1 + s**n) - a, 0, a + 1))
 
 def simulate(a, n, step, t_end=T):
     u = [np.array([1.15, 0.90, 1.10]) * equil(a, n)]
-    for _ in range(int(round(t_end / H))):
+    for _ in range(int(round(t_end / h))):
         u.append(step(u[-1], a, n))
     return np.array(u)
 def sustained(a, n, step):          # works on whole grids, without storing them
     s = equil(a, n)
     u = np.array([1.15*s, 0.90*s, 1.10*s])
-    steps, amp = int(round(T / H)), []
+    steps, amp = int(round(T / h)), []
     for i in range(steps):
         u = step(u, a, n)
         if i in (steps//2, 3*steps//4):         # a new time window starts
@@ -41,11 +41,11 @@ def sustained(a, n, step):          # works on whole grids, without storing them
         if i in (3*steps//4 - 1, steps - 1):    # a time window ends
             amp.append((hi - lo).max(axis=0))
     return (amp[1] > TOL_AMP*np.maximum(1, s)) & (amp[1] > TOL_RATIO*amp[0])
-def alpha_hopf(n, K=8):             # curve where n s^n / (1 + s^n) = K
-    q = K / (n - K)
+def alpha_hopf(n, H_hopf=8):             # curve where n s^n / (1 + s^n) = H_hopf
+    q = H_hopf / (n - H_hopf)
     return q**(1/n) * (1 + q)
 
-K_euler = ((H - 1 + np.sqrt((1 - H)**2 + 4*H*(2 - H))) / (2*H))**3
+H_euler = ((h - 1 + np.sqrt((1 - h)**2 + 4*h*(2 - h))) / (2*h))**3
 ns, alphas = np.linspace(8.5, 16, N), np.linspace(1, 10, N)
 cases = {"A": (0.7*alpha_hopf(11), "tab:blue"), "B": (1.5*alpha_hopf(11), "tab:red")}  # n = 11
 class Arrow3D(FancyArrowPatch):     # arrow head showing the direction of time
@@ -64,7 +64,7 @@ for k, (name, step) in enumerate([("Euler", euler), ("RK4", rk4)]):
     ax.pcolormesh(ns, alphas, reg, cmap=ListedColormap(["#dbe9f6", "#f6b89e"]),
                   vmin=0, vmax=1, shading="nearest", rasterized=True)
     ax.plot(ns, alpha_hopf(ns), "k", lw=2)
-    ax.plot(ns, alpha_hopf(ns, K_euler), "k--", lw=1.2)
+    ax.plot(ns, alpha_hopf(ns, H_euler), "k--", lw=1.2)
     for label, (a, color) in cases.items():
         ax.plot(11, a, "o", color=color, mec="white", ms=8)
         ax.text(11.25, a + 0.15, label, color=color, fontweight="bold")
@@ -97,8 +97,8 @@ fig.legend(handles=[Patch(color="#dbe9f6", label="damped"),
            loc="lower center", ncol=4, frameon=False)
 fig.tight_layout(rect=(0, 0.04, 0.97, 1), h_pad=1.5, w_pad=2)
 fig.savefig("figure.png", dpi=300)
-print(f"h = {H}, T = {T}, K_euler = {K_euler:.3f}")
+print(f"h = {h}, T = {T}, H_euler = {H_euler:.3f}")
 # period of the limit cycle at point B, from the upward crossings of the mean
 z = simulate(cases["B"][0], 11, rk4)[2000:, 2]
 up = np.where((z[:-1] < z.mean()) & (z[1:] >= z.mean()))[0]
-print(f"Period B = {np.diff(up).mean()*H:.2f} (linear theory at Hopf: {2*np.pi/3**0.5:.2f})")
+print(f"Period B = {np.diff(up).mean()*h:.2f} (linear theory at Hopf: {2*np.pi/3**0.5:.2f})")
